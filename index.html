@@ -250,7 +250,7 @@ body.prestart .hud{display:none}
 <!-- ===== 在线贴图加载进度 ===== -->
 <div id="texLoader" class="hidden">
   <div class="tlBox">
-    <div class="tlTitle">正在从网络下载高清贴图</div>
+    <div class="tlTitle" id="tlTitle">正在从网络下载高清贴图</div>
     <div class="tlBar"><i id="tlFill"></i></div>
     <div class="tlTip" id="tlTip">准备中…</div>
   </div>
@@ -287,6 +287,7 @@ body.prestart .hud{display:none}
     <div class="bar" id="barThr"><i></i></div>
     <div class="kv"><span class="k">燃油</span><span class="v" id="hudFuel">100%</span></div>
     <div class="bar alt" id="barFuel"><i></i></div>
+    <div class="kv"><span class="k">续航</span><span class="v" id="hudEndur">—</span></div>
     <div class="kv"><span class="k">襟翼</span><span class="v" id="hudFlap">收起</span></div>
     <div class="kv"><span class="k">空管指令</span><span class="v" id="hudAtc">—</span></div>
     <div class="kv"><span class="k">起降状态</span><span class="v" id="hudStatus">地面 · 等待起飞</span></div>
@@ -470,6 +471,7 @@ body.prestart .hud{display:none}
     <h1>任务完成</h1>
     <div class="pay" id="resultPay">+ ¥ 0</div>
     <div class="mono" id="resultRate" style="font-size:14px;color:var(--cyan);text-align:center;margin-bottom:4px"></div>
+    <div class="mono" id="resultLeg" style="font-size:12px;color:var(--dim);text-align:center;margin:-2px 0 8px"></div>
     <p id="resultMsg">乘客已安全送达，新任务已生成。</p>
     <div class="menuActions" style="justify-content:center">
       <button class="btn green" id="btnNextMission">继续下一班</button>
@@ -557,7 +559,7 @@ body.prestart .hud{display:none}
     <h2>机库与改装</h2>
     <p>机库分「机型」与「改装」两页。共 12 种机型可选（通勤机到洲际超远程），每种机型有<b>专属机身涂装</b>。改装页提供 6 大类共 24 级配件：发动机（速度/加速）、机翼（转向/稳定）、客舱（载客量）、航电（指令跟随精度）、起落架（着陆容限）、涂装（外观）。改装按机型独立保存，需逐级购买，效果立即生效。</p>
     <h2>经济</h2>
-    <p>报酬 = 基础费 + 航程 + 载客量，距离越远、飞机越大，赚得越多。任务分三种：<b>普通客运</b>、<b>贵宾专机</b>（报酬 ×1.6，橙色标签）、<b>货运急件</b>（报酬 ×1.3）。每次降落都会按<b>下沉速度、接地偏差、对准程度</b>评分：完美 ×1.25、良好 ×1.12、平稳 ×1.0、粗猛 ×0.85（罚款），评分奖励在停机位交付时结算——轻接地真的能多赚钱。在机库里用资金解锁更快、更大的客机。</p>
+    <p>报酬 = 基础费 + 航程 + 载客量，距离越远、飞机越大，赚得越多。任务分三种：<b>普通客运</b>、<b>贵宾专机</b>（报酬 ×1.6，橙色标签）、<b>货运急件</b>（报酬 ×1.3）。每次降落都会按<b>下沉速度、接地偏差、对准程度</b>评分：完美 ×1.25、良好 ×1.12、平稳 ×1.0、粗猛 ×0.85（罚款），评分奖励在停机位交付时结算——轻接地真的能多赚钱。交付面板还会附上本次<b>航段飞行报告</b>（航段距离、空中时间、油耗与均速），方便复盘每一段航线的效率。在机库里用资金解锁更快、更大的客机。</p>
     <h2>时间加速</h2>
     <p>右上角「时间 1×」按钮或 <b>[ ]</b> 键在 1×/2×/4× 之间切换。航程变长后（大客机世界半径可达 200 km），用 4× 加速巡航段，降落前切回 1× 精操。游戏内昼夜也会跟着加速流动。</p>
     <h2>成就与统计</h2>
@@ -567,7 +569,7 @@ body.prestart .hud{display:none}
     <p>「导出存档」会弹出系统保存对话框，<b>可自选保存位置</b>（同一 id 会记住上次目录，下次默认打开那里；不支持的浏览器则回落到默认下载目录），文件含世界类型、种子、资金、已解锁机型、声誉与改装配置；「读取存档」选择该文件即可恢复到该世界与进度。游戏进度也会自动保存在浏览器本地。</p>
     <p><b>贴图包</b>：开始菜单的「下载贴图包」按钮会把全部高清贴图下载到你自选的文件夹（共 34 个文件，约 23 MB）——把该文件夹命名为 <b>textures</b> 并放在网页同目录，之后即优先离线加载、删了也能一键重建；也可以直接运行同目录下的「下载贴图.bat」达到同样效果。</p>
     <h2>燃油与进近灯光</h2>
-    <p>左下角新增<b>燃油表</b>：油门越大、飞机越快越费油，剩 25% / 10% 会分别告警；燃油耗尽发动机会<b>停车</b>，此时保持速度滑翔迫降（落地停稳后地勤会补 20% 应急燃油，滑回停机位即加满，按 ¥0.35/kg 收费）。每个机场跑道两端装有 <b>PAPI 坡度指示灯</b>（4 盏一排）：<b>白 = 高于 3° 下滑道，红 = 低于</b>，"两白两红"即正在标准下滑道上，配合跑道中心线即可精准接地。</p>
+    <p>左下角新增<b>燃油表</b>：油门越大、飞机越快越费油，剩 25% / 10% 会分别告警；燃油耗尽发动机会<b>停车</b>，此时保持速度滑翔迫降（落地停稳后地勤会补 20% 应急燃油，滑回停机位即加满，按 ¥0.35/kg 收费）。燃油表下方的<b>续航</b>行按当前油门实时估算还能飞多少分钟 / 多少公里（≤10 分钟转红告警），油量紧张时提前规划备降。每个机场跑道两端装有 <b>PAPI 坡度指示灯</b>（4 盏一排）：<b>白 = 高于 3° 下滑道，红 = 低于</b>，"两白两红"即正在标准下滑道上，配合跑道中心线即可精准接地。</p>
     <h2>调试模式（F2）</h2>
     <p>飞行中或菜单里按 <b>F2</b>（暂停菜单里也有开关）打开调试面板：实时显示 FPS、帧时间、Draw Call、三角面数、几何体/贴图数量、JS 堆内存、飞机坐标与姿态、世界种子/半径/机场数、天气与雾距、滑行目标与任务信息。面板按钮可一键<b>传送到目标机场进近航线</b>、加资金、回满声誉、开启<b>无敌模式</b>（任意接地安全降落、免疫撞机）、<b>线框模式</b>、刷 NPC、测试坠机、改时间（正午/午夜/+1 小时）、随机天气、重建世界，以及<b>复制诊断信息</b>（JSON，报问题时直接粘贴）。</p>
     <h2>局域网联机</h2>
@@ -682,6 +684,8 @@ function maybeExpandWorld(tier){
   if (!(tier > worldTier)) return false;
   worldTier = clamp(tier, 0, 5);
   rebuildWorld(worldSeed);
+  // rebuildWorld/applyWorld 会清空当前任务：若已在飞行中，补发新任务避免玩家陷入"等待任务…"
+  if (started) newMission();
   toast("航路网扩大：世界半径 " + (worldRadius()/1000) + " km · " + airports.length + " 个机场", "#ffc857");
   return true;
 }
@@ -848,14 +852,14 @@ const $ = id => document.getElementById(id);
 const el = {
   money:$("hudMoney"), plane:$("hudPlane"),
   dist:$("hudDist"), bear:$("hudBear"), pax:$("hudPax"), reward:$("hudReward"), destName:$("hudDestName"),
-  missionTag:$("hudMissionTag"), fuel:$("hudFuel"), barFuel:$("barFuel"), flap:$("hudFlap"),
+  missionTag:$("hudMissionTag"), fuel:$("hudFuel"), barFuel:$("barFuel"), flap:$("hudFlap"), endur:$("hudEndur"),
   speed:$("hudSpeed"), alt:$("hudAlt"), head:$("hudHead"), thr:$("hudThr"),
   barThr:$("barThr").firstElementChild, status:$("hudStatus"),
   destBear:$("hudDestBear"), landHint:$("hudLandHint"), camTxt:$("hudCamTxt"), atc:$("hudAtc"),
   minimap:$("minimap"), mmCtx:$("minimap").getContext("2d"),
   menu:$("menu"), hangar:$("hangar"), result:$("resultPanel"), crash:$("crashPanel"), help:$("helpPanel"),
   hangarMoney:$("hangarMoney"), planeList:$("planeList"), menuMoney:$("menuMoney"),
-  resultPay:$("resultPay"), resultMsg:$("resultMsg"), resultRate:$("resultRate"), crashPay:$("crashPay"), crashMsg:$("crashMsg"),
+  resultPay:$("resultPay"), resultMsg:$("resultMsg"), resultRate:$("resultRate"), resultLeg:$("resultLeg"), crashPay:$("crashPay"), crashMsg:$("crashMsg"),
   rep:$("hudRep"), repBar:$("hudRepBar"),
   clock:$("hudClock"),
   muteBtn:$("muteBtn"), toasts:$("toasts")
@@ -865,8 +869,11 @@ const el = {
 function loadSave(){
   try{
     const d = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
-    money = d.money || 0; owned = d.owned || [0]; selPlane = d.sel || 0;
-    if (!owned.includes(selPlane)) selPlane = owned[0];
+    // 与 importSave 同一套消毒逻辑：坏档/手改 localStorage 也不会让初始化崩溃
+    money = Math.max(0, Number(d.money) || 0);
+    owned = [...new Set(Array.isArray(d.owned) ? d.owned : [])].filter(i=>CATALOG.some(c=>c.id===i));
+    if (!owned.includes(0)) owned.unshift(0);
+    selPlane = owned.includes(Number(d.sel)) ? Number(d.sel) : owned[0];
     reputation = (typeof d.reputation === "number") ? clamp(d.reputation, 0, MAX_REP) : MAX_REP;
     upgrades = sanitizeUpgrades(d.upgrades);
     if (d.weather === "random"){ weatherRandom = true; weather = WEATHERS[Math.floor(Math.random()*WEATHERS.length)]; }
@@ -950,7 +957,7 @@ function importSave(file){
       const d = JSON.parse(rd.result);
       if (!d || d.format !== "blueairline-save") throw new Error("不是有效的蓝天航线存档");
       money = Math.max(0, Number(d.money) || 0);
-      owned = Array.isArray(d.owned) && d.owned.length ? d.owned.filter(i=>CATALOG.some(c=>c.id===i)) : [0];
+      owned = [...new Set(Array.isArray(d.owned) ? d.owned : [])].filter(i=>CATALOG.some(c=>c.id===i));
       if (!owned.includes(0)) owned.unshift(0);
       selPlane = owned.includes(Number(d.sel)) ? Number(d.sel) : owned[0];
       reputation = (typeof d.reputation === "number") ? clamp(d.reputation, 0, MAX_REP) : MAX_REP;
@@ -1355,12 +1362,14 @@ function mpRenderPlayers(){
   if (!box) return;
   box.innerHTML = "";
   const me = document.createElement("div");
-  me.innerHTML = "● " + ($("mpName").value || "飞行员") + "（你" + (mpIsHost ? " · 房主" : "") + "）";
+  // 昵称可能含 HTML 特殊字符（联机时来自其他客户端），统一走 textContent 防注入
+  me.textContent = "● " + ($("mpName").value || "飞行员") + "（你" + (mpIsHost ? " · 房主" : "") + "）";
   me.style.color = "var(--green)";
   box.appendChild(me);
   mpPlayers.forEach(p=>{
     const d = document.createElement("div");
-    d.innerHTML = "● " + p.name + (p.isHost ? "（房主）" : "") + " · " + (CATALOG[clamp(p.plane||0,0,CATALOG.length-1)]||{}).name;
+    d.textContent = "● " + p.name + (p.isHost ? "（房主）" : "") + " · " +
+      ((CATALOG[clamp(p.plane||0,0,CATALOG.length-1)]||{}).name || "未知机型");
     box.appendChild(d);
   });
   const rb = $("btnMpRace");
@@ -1658,10 +1667,12 @@ function mpBroadcastRace(payload){
 /* 把当前任务目标设为指定机场（比赛用） */
 function setMissionDest(idx){
   const ap = airports[idx];
+  if (!ap) return;                     // 世界重建后旧下标可能失效，直接忽略
   const dx = ap.x - planePos.x, dz = ap.z - planePos.z;
   const km = Math.sqrt(dx*dx + dz*dz) / 1000;
   mission = {destIdx:idx, km, reward:Math.round((800 + km*16 + stat.cap*22)/10)*10,
-             type:"normal", mul:1};
+             type:"normal", mul:1,
+             startDist:stats.distance, startFlight:stats.flightTime, startFuel:fuel};
   atc.cruiseAlt = 900 + Math.round(Math.random()*1700);
   atc.cruiseSpd = clamp(stat.maxSpeed*(0.52 + Math.random()*0.2), 45, stat.maxSpeed*0.85);
   atc.phase = null;
@@ -1673,14 +1684,16 @@ function mpRenderRace(){
   const info = $("mpRaceInfo"), st = $("mpStandings");
   if (!info || !st) return;
   if (!mpRace.active){ info.textContent = ""; st.innerHTML = ""; return; }
-  info.textContent = "目标：" + (airports[mpRace.target] ? airports[mpRace.target].name : mpRace.target) + " 号机场";
+  // 世界可能在比赛中被重建（如机库换大客机）：目标机场失效时优雅降级，不抛错
+  const tgtAp = airports[mpRace.target];
+  info.textContent = "目标：" + (tgtAp ? tgtAp.name : mpRace.target) + " 号机场";
   const rows = [];
   rows.push({name:($("mpName").value || "你"), me:true, order:mpRace.myOrder,
-             d: mission ? distTo(planePos, airports[mpRace.target]) : 0});
+             d: (mission && tgtAp) ? distTo(planePos, tgtAp) : null});
   mpPlayers.forEach(p=>{
     const r = mpRemote[p.id];
     rows.push({name:p.name, me:false, order:mpRace.finished[p.id] || 0,
-               d: r ? distTo(r.pos, airports[mpRace.target]) : null});
+               d: (r && tgtAp) ? distTo(r.pos, tgtAp) : null});
   });
   rows.sort((a, b)=>{
     if (a.order && b.order) return a.order - b.order;
@@ -3708,7 +3721,6 @@ function handleGroundHit(){
           "°，超过 " + LAND_PITCH_LIMIT + "° / " + LAND_ROLL_LIMIT + "° 限制，翼尖触地起火");
     return;
   }
-  // 对准跑道 + 速度达标 + 下降率温和，三者同时满足才算成功降落
   // 对准跑道 + 速度达标 + 下降率温和，三者同时满足才算成功降落（襟翼放大速度容限）
   const landLimit = stat.landMax * (1 + FLAP_LEVELS[flap].land);
   if (ap && speed <= landLimit && vy > -22){ land(ap); }
@@ -3743,6 +3755,8 @@ function land(ap){
   const hr24 = worldClock;
   if (hr24 < 6 || hr24 >= 18) stats.nightLand++;
   if (weather.id === "rain" || weather.id === "fog") stats.badWxLand++;
+  // 航段油耗：此刻还没落地加油，数值真实；交付面板的航段报告用它
+  if (mission && typeof mission.startFuel === "number") mission.legFuel = Math.max(0, mission.startFuel - fuel);
   save();
   sfx("success");
   toast("降落评分 " + rate.name + "（下沉 " + vs.toFixed(1) + " m/s · 偏差 " + lat.toFixed(0) + " m）",
@@ -3867,6 +3881,10 @@ function respawn(){
   planeGroup.quaternion.setFromEuler(new THREE.Euler(0, heading, 0, "YXZ"));
   planeGroup.position.copy(planePos);
   crashed = false;
+  // 清掉坠机前遗留的滑行指引与停机位信标，否则重生后 HUD/小地图还指向旧机场
+  taxiTarget = null;
+  hideStandBeacons();
+  flap = 0; syncFlap();
   $("crashPanel").classList.add("hidden");
   running = true;
   toast("已返回 " + ap.name + " 号机场，重新出发", "#53d8fb");
@@ -4088,7 +4106,9 @@ function newMission(){
   const type = roll < 0.12 ? "vip" : (roll < 0.30 ? "cargo" : "normal");
   const mul = type === "vip" ? 1.6 : (type === "cargo" ? 1.3 : 1);
   const reward = Math.round((800 + km*16 + stat.cap*22) * mul / 10) * 10;
-  mission = {destIdx:dest, km, reward, type, mul};
+  // 记录航段起点数据：交付时生成航段飞行报告（距离/空中时间/油耗/均速）
+  mission = {destIdx:dest, km, reward, type, mul,
+             startDist:stats.distance, startFlight:stats.flightTime, startFuel:fuel};
   // 新任务重新接受空管指令：给出本航段的巡航高度与速度
   atc.cruiseAlt = 900 + Math.round(Math.random()*1700);
   atc.cruiseSpd = clamp(stat.maxSpeed*(0.52 + Math.random()*0.2), 45, stat.maxSpeed*0.85);
@@ -4130,6 +4150,18 @@ function deliver(){
   el.resultPay.textContent = "+ " + fmtMoney(rew);
   el.resultRate.textContent = bonus === 0 ? ("降落评分 " + rate.name)
     : ("降落评分 " + rate.name + (bonus > 0 ? " · 奖励 +" : " · 罚款 ") + fmtMoney(Math.abs(bonus)));
+  // 航段飞行报告：距离 / 空中时间 / 油耗 / 均速
+  if (el.resultLeg){
+    if (typeof mission.startDist === "number" && typeof mission.startFlight === "number"){
+      const legKm = Math.max(0, stats.distance - mission.startDist) / 1000;
+      const legMin = Math.max(0, stats.flightTime - mission.startFlight) / 60;
+      const parts = ["本航段 " + legKm.toFixed(1) + " km",
+                     "空中 " + (legMin < 1 ? legMin.toFixed(1) : Math.round(legMin)) + " 分钟"];
+      if (typeof mission.legFuel === "number") parts.push("油耗 " + Math.round(mission.legFuel) + " kg");
+      if (legMin > 0.1 && legKm > 0.1) parts.push("均速 " + Math.round(legKm/(legMin/60)) + " km/h");
+      el.resultLeg.textContent = parts.join(" · ");
+    } else el.resultLeg.textContent = "";
+  }
   el.resultMsg.textContent = (mission.type === "vip" ? "贵宾已安全送达 " : (mission.type === "cargo" ? "货物已送达 " : "乘客已安全送达 ")) +
     airports[mission.destIdx].name + " 号机场，新任务已生成。";
   $("resultPanel").classList.remove("hidden");
@@ -4453,6 +4485,19 @@ function updateHUD(){
   const fi = el.barFuel.querySelector("i");
   if (fi) fi.style.background = fp <= 0.10 ? "linear-gradient(90deg,#a02020,#ff6b6b)"
     : (fp <= 0.25 ? "linear-gradient(90deg,#c88a1f,#ffc857)" : "linear-gradient(90deg,#1e6fd8,#53d8fb)");
+  // 续航预测：按当前油门的瞬时油耗估算可飞时间与航程（与 updatePhysics 同一油耗公式）
+  if (el.endur){
+    if (engineOut) el.endur.textContent = "发动机停车 · 滑翔迫降";
+    else {
+      const burnRate = (0.15 + throttle*1.8) * (0.7 + stat.maxSpeed/260);   // kg/s
+      const endurS = fuel / Math.max(burnRate, 0.01);
+      const min = endurS/60;
+      const timeTxt = min >= 180 ? (min/60).toFixed(1) + " 小时" : Math.round(min) + " 分钟";
+      el.endur.textContent = onGround || speed < 5 ? ("约 " + timeTxt)
+        : ("约 " + timeTxt + " · " + Math.round(endurS*speed/1000) + " km");
+      el.endur.style.color = min <= 10 ? "var(--red)" : (min <= 25 ? "var(--amber)" : "");
+    }
+  }
 
   if (onGround) el.status.textContent = (speed > 2 ? "地面 · 滑行中" : "地面 · 等待起飞") + (assistNav ? " · 自动导航" : (assistOn ? " · 辅助驾驶" : ""));
   else {
@@ -4464,7 +4509,7 @@ function updateHUD(){
     else el.status.textContent = "空中 · 巡航" + (assistNav ? " · 自动导航" : (assistOn ? " · 辅助驾驶" : ""));
   }
   el.status.className = "status" + (onGround ? "" :
-    ((speed < STALL_SPEED+8 || (planePos.y < 500 && (Math.abs(pitch)*180/Math.PI > LAND_PITCH_LIMIT || Math.abs(roll)*180/Math.PI > LAND_ROLL_LIMIT))) ? " bad" : ""));
+    ((speed < STALL_SPEED - flap*4 + 8 || (planePos.y < 500 && (Math.abs(pitch)*180/Math.PI > LAND_PITCH_LIMIT || Math.abs(roll)*180/Math.PI > LAND_ROLL_LIMIT))) ? " bad" : ""));
 
   if (taxiTarget){
     // 地面滑行指引：停机位 / 跑道
@@ -4652,7 +4697,7 @@ el.planeList.addEventListener("click", ev=>{
     toast("已换装 " + planeEntry.name, "#53d8fb");
   } else if (b.dataset.buy){
     const e = CATALOG[+b.dataset.buy];
-    if (money < e.cost) return;
+    if (money < e.cost || owned.includes(e.id)) return;
     money -= e.cost; owned.push(e.id); selPlane = e.id;
     save(); refreshStats(); buildPlane(); updateMoneyText(); renderHangar();
     maybeExpandWorld(e.tier);
