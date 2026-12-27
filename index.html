@@ -610,7 +610,7 @@ const CATALOG = [
   {id:11, name:"织女-900 洲际超远程",color:0x0f6fbe, accent:0xffe9b0, maxSpeed:285, cap:700, cost:450000, turn:0.78, tier:5, livery:"liner", engines:4}
 ];
 
-/* 改装配件：6 大类，每类 4 级（合计 24 种配件方案） */
+/* 改装配件：7 大类，每类 4 级（合计 28 种配件方案） */
 const PART_CATS = [
   {key:"engine", name:"发动机改装", desc:"强化动力与加速性能",
    levels:[
@@ -653,6 +653,13 @@ const PART_CATS = [
      {name:"品牌涂装 A", cost:6000,  m:{}, d:"双色腰带 + 品牌尾标"},
      {name:"品牌涂装 B", cost:16000, m:{}, d:"深色机腹 + 宽色带"},
      {name:"典藏涂装",   cost:40000, m:{}, d:"全机镀铬银 + 金色腰线"}
+   ]},
+  {key:"tank", name:"副油箱", desc:"扩大燃油容量，显著提升航程与备降余量",
+   levels:[
+     {name:"标准油箱",   cost:0,     m:{},             d:"标准配置"},
+     {name:"翼尖副油箱", cost:11000, m:{fuelCap:0.25}, d:"油箱容量 +25%"},
+     {name:"机身副油箱", cost:29000, m:{fuelCap:0.55}, d:"油箱容量 +55%"},
+     {name:"转场油箱组", cost:68000, m:{fuelCap:1.00}, d:"油箱容量 +100%"}
    ]}
 ];
 
@@ -683,7 +690,26 @@ function worldFogScale(){ return worldRadius() / BASE_WORLD_R; }
 function maybeExpandWorld(tier){
   if (!(tier > worldTier)) return false;
   worldTier = clamp(tier, 0, 5);
+  // 飞行中扩大航路网：applyWorld 会传送回 1 号机场并加满油 —— 先存后还原，避免瞬移与白嫖燃油
+  const keep = (started && planePos) ? {
+    x: planePos.x, y: planePos.y, z: planePos.z,
+    heading, pitch, roll, speed, throttle, vy, lateralVel, yawVel,
+    onGround, airT, fuel, engineOut, fuelWarned, flap
+  } : null;
   rebuildWorld(worldSeed);
+  if (keep){
+    planePos.set(keep.x, keep.y, keep.z);
+    heading = keep.heading; pitch = keep.pitch; roll = keep.roll;
+    speed = keep.speed; throttle = keep.throttle; vy = keep.vy;
+    lateralVel = keep.lateralVel; yawVel = keep.yawVel;
+    onGround = keep.onGround; airT = keep.airT;
+    // 油量原样保留（不白送满油）；新油箱更大就仍有余量，更小则钳到上限
+    fuel = clamp(keep.fuel, 0, stat.fuelCap);
+    engineOut = keep.engineOut; fuelWarned = keep.fuelWarned;
+    flap = keep.flap; syncFlap();
+    planeGroup.quaternion.setFromEuler(new THREE.Euler(-pitch, heading, roll, "YXZ"));
+    planeGroup.position.copy(planePos);
+  }
   // rebuildWorld/applyWorld 会清空当前任务：若已在飞行中，补发新任务避免玩家陷入"等待任务…"
   if (started) newMission();
   toast("航路网扩大：世界半径 " + (worldRadius()/1000) + " km · " + airports.length + " 个机场", "#ffc857");
@@ -720,6 +746,7 @@ const WEATHERS = [
 let weather = WEATHERS[0];            // 当前天气
 let weatherRandom = false;            // 随机变换模式：每隔一段时间在四种天气中随机切换
 let weatherTimer = 0;                 // 随机模式计时器（现实秒）
+let weatherNextAt = 75 + Math.random()*30;  // 下次换气阈值（只在换气时重掷）
 const WIND_ANGLE = 0.6;               // 风向（弧度，固定西风略偏北）
 let dayNightOn = true;                // 昼夜循环开关
 let worldClock = 8.0;                 // 游戏内时间（小时，8=早晨出发）
@@ -809,6 +836,17 @@ function getUpgrades(pid){
   for (const c of PART_CATS) if (typeof o[c.key] !== "number") o[c.key] = 0;
   return o;
 }
+function sanitizeStats(s){
+  const base = {flights:0, distance:0, flightTime:0, earnings:0, crashes:0, perfect:0,
+                taxiStops:0, maxAlt:0, maxSpeed:0, nightLand:0, badWxLand:0};
+  const out = {};
+  for (const k of Object.keys(base)){
+    let v = Number(s && s[k]);
+    if (!isFinite(v) || v < 0) v = 0;
+    out[k] = v;
+  }
+  return out;
+}
 function sanitizeUpgrades(u){
   const out = {};
   if (!u || typeof u !== "object") return out;
@@ -843,7 +881,7 @@ function refreshStats(){
   stat.assist   = m.assist||0;
   stat.stab     = m.stab||0;
   stat.paint    = u.paint||0;
-  stat.fuelCap  = 1200 + e.tier*2200;      // 油箱容量（kg）
+  stat.fuelCap  = (1200 + e.tier*2200) * (1 + (m.fuelCap||0));   // 油箱容量（kg），受副油箱改装放大
   if (fuel > stat.fuelCap) fuel = stat.fuelCap;
 }
 
@@ -871,7 +909,7 @@ function loadSave(){
     const d = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
     // 与 importSave 同一套消毒逻辑：坏档/手改 localStorage 也不会让初始化崩溃
     money = Math.max(0, Number(d.money) || 0);
-    owned = [...new Set(Array.isArray(d.owned) ? d.owned : [])].filter(i=>CATALOG.some(c=>c.id===i));
+    owned = [...new Set((Array.isArray(d.owned) ? d.owned : []).map(Number).filter(i=>CATALOG.some(c=>c.id===i)))];
     if (!owned.includes(0)) owned.unshift(0);
     selPlane = owned.includes(Number(d.sel)) ? Number(d.sel) : owned[0];
     reputation = (typeof d.reputation === "number") ? clamp(d.reputation, 0, MAX_REP) : MAX_REP;
@@ -879,14 +917,14 @@ function loadSave(){
     if (d.weather === "random"){ weatherRandom = true; weather = WEATHERS[Math.floor(Math.random()*WEATHERS.length)]; }
     else if (d.weather && WEATHERS.some(w=>w.id===d.weather)) weather = WEATHERS.find(w=>w.id===d.weather);
     if (typeof d.worldTier === "number") worldTier = clamp(d.worldTier, 0, 5);
-    if (d.stats && typeof d.stats === "object") Object.assign(stats, d.stats);
+    stats = sanitizeStats(d.stats);
     if (Array.isArray(d.achievements)) achievements = d.achievements.filter(id=>ACHIEVEMENTS.some(a=>a.id===id));
     if (WARP_STEPS.includes(d.timeWarp)) timeWarp = d.timeWarp;
     if (typeof d.worldClock === "number") worldClock = clamp(d.worldClock, 0, 24);
     if (typeof d.dayNightOn === "boolean") dayNightOn = d.dayNightOn;
     if (d.worldType && WORLD_TYPES.some(t=>t.id===d.worldType)) worldType = WORLD_TYPES.find(t=>t.id===d.worldType);
     if (d.worldSeed) worldSeed = d.worldSeed;
-  }catch(e){ money = 0; owned = [0]; selPlane = 0; reputation = MAX_REP; upgrades = {}; }
+  }catch(e){ money = 0; owned = [0]; selPlane = 0; reputation = MAX_REP; upgrades = {}; stats = sanitizeStats(null); }
 }
 function save(){
   try{
@@ -957,7 +995,7 @@ function importSave(file){
       const d = JSON.parse(rd.result);
       if (!d || d.format !== "blueairline-save") throw new Error("不是有效的蓝天航线存档");
       money = Math.max(0, Number(d.money) || 0);
-      owned = [...new Set(Array.isArray(d.owned) ? d.owned : [])].filter(i=>CATALOG.some(c=>c.id===i));
+      owned = [...new Set((Array.isArray(d.owned) ? d.owned : []).map(Number).filter(i=>CATALOG.some(c=>c.id===i)))];
       if (!owned.includes(0)) owned.unshift(0);
       selPlane = owned.includes(Number(d.sel)) ? Number(d.sel) : owned[0];
       reputation = (typeof d.reputation === "number") ? clamp(d.reputation, 0, MAX_REP) : MAX_REP;
@@ -965,7 +1003,7 @@ function importSave(file){
       if (d.weather === "random"){ weatherRandom = true; weather = WEATHERS[Math.floor(Math.random()*WEATHERS.length)]; }
       else if (d.weather && WEATHERS.some(w=>w.id===d.weather)) weather = WEATHERS.find(w=>w.id===d.weather);
       if (typeof d.worldTier === "number") worldTier = clamp(d.worldTier, 0, 5);
-      if (d.stats && typeof d.stats === "object") Object.assign(stats, d.stats);
+      stats = sanitizeStats(d.stats);
       if (Array.isArray(d.achievements)) achievements = d.achievements.filter(id=>ACHIEVEMENTS.some(a=>a.id===id));
       if (WARP_STEPS.includes(d.timeWarp)) timeWarp = d.timeWarp;
       if (typeof d.worldClock === "number") worldClock = clamp(d.worldClock, 0, 24);
@@ -1782,7 +1820,10 @@ function openAch(){
 }
 function closeAch(){
   $("achPanel").classList.add("hidden");
-  if (!started) $("menu").classList.remove("hidden");
+  if (!started){ $("menu").classList.remove("hidden"); return; }
+  if (overlayOpen("pausePanel") || overlayOpen("hangar") || overlayOpen("resultPanel") ||
+      overlayOpen("crashPanel") || overlayOpen("firedPanel") || overlayOpen("helpPanel")) return;
+  if (!crashed) running = true;
 }
 
 /* ================= 在线贴图（所有贴图均取自网络） ================= */
@@ -3092,9 +3133,11 @@ function updateDayNight(dt){
   // 随机天气模式：约每 90 秒（±15 秒）随机换一种天气
   if (weatherRandom && running){
     weatherTimer += dt;
-    if (weatherTimer > 75 + Math.random()*30){ weatherTimer = 0; rollWeather(false); }
+    // 阈值只在换气后重掷一次；每帧重掷会让「约 90 秒」系统性偏早
+    if (weatherTimer > weatherNextAt){ weatherTimer = 0; weatherNextAt = 75 + Math.random()*30; rollWeather(false); }
   } else if (!weatherRandom){
     weatherTimer = 0;
+    weatherNextAt = 75 + Math.random()*30;
   }
 
   const az = (worldClock/24)*Math.PI*2 - Math.PI/2;   // 6 点太阳在东方地平线
@@ -4121,8 +4164,8 @@ function newMission(){
 function updateDestBeacons(){
   airports.forEach(ap=>{
     const isDest = mission && mission.destIdx === ap.idx;
-    ap.pillarMat.color.setHex(isDest ? 0xffa64d : 0x9fd8ff);
-    ap.beaconMat.color.setHex(isDest ? 0xffc857 : 0xd8f0ff);
+    if (ap.pillarMat && ap.pillarMat.color) ap.pillarMat.color.setHex(isDest ? 0xffa64d : 0x9fd8ff);
+    if (ap.beaconMat && ap.beaconMat.color) ap.beaconMat.color.setHex(isDest ? 0xffc857 : 0xd8f0ff);
   });
 }
 function updateMissionCard(){
@@ -4371,6 +4414,9 @@ function pauseGame(){
 }
 function resumeGame(){
   $("pausePanel").classList.add("hidden");
+  if (crashed) return;
+  if (overlayOpen("hangar") || overlayOpen("helpPanel") || overlayOpen("resultPanel") ||
+      overlayOpen("crashPanel") || overlayOpen("firedPanel") || overlayOpen("achPanel")) return;
   running = true;
 }
 function togglePause(){
@@ -4540,6 +4586,23 @@ function updateHUD(){
     el.landHint.textContent = dist < 2500
       ? "接近目标：对准跑道中心线，落地速度 ≤ " + landV + " km/h"
       : "跟随任务卡飞行 · 落地速度需 ≤ " + landV + " km/h";
+    // 低油量备降：续航不足以飞到目标时，提示最近的备降机场
+    if (!engineOut && speed > 5){
+      const burnRate2 = (0.15 + throttle*1.8) * (0.7 + stat.maxSpeed/260);
+      const endurKm = (fuel / Math.max(burnRate2, 0.01)) * speed / 1000;
+      const destKm = dist / 1000;
+      if (endurKm < destKm * 1.15){
+        let alt = null, altD = Infinity;
+        for (const a of airports){
+          const ad = Math.hypot(a.x - planePos.x, a.z - planePos.z);
+          if (ad < altD){ altD = ad; alt = a; }
+        }
+        if (alt){
+          el.landHint.textContent = "⚠ 续航约 " + Math.round(endurKm) + " km < 目标 " +
+            destKm.toFixed(0) + " km · 建议备降 " + alt.name + " 号机场（" + (altD/1000).toFixed(1) + " km）";
+        }
+      }
+    }
   }
 }
 function updateMoneyText(){
@@ -4623,8 +4686,11 @@ function openHangar(fromMenu){
 }
 function closeHangar(){
   $("hangar").classList.add("hidden");
-  if (!started) $("menu").classList.remove("hidden");
-  else running = true;
+  if (!started){ $("menu").classList.remove("hidden"); return; }
+  // 暂停/结算/坠机等面板仍开着时不得恢复模拟，否则飞机会在菜单背后继续飞
+  if (overlayOpen("pausePanel") || overlayOpen("resultPanel") || overlayOpen("crashPanel") ||
+      overlayOpen("firedPanel") || overlayOpen("helpPanel") || overlayOpen("achPanel")) return;
+  if (!crashed) running = true;
 }
 function renderHangar(){
   el.hangarMoney.textContent = fmtMoney(money);
@@ -4730,10 +4796,10 @@ function toggleHelp(){
   if (show){ running = false; hp.classList.remove("hidden"); }
   else {
     hp.classList.add("hidden");
-    const busy = !$("hangar").classList.contains("hidden") ||
-                 !$("resultPanel").classList.contains("hidden") ||
-                 !$("crashPanel").classList.contains("hidden");
-    if (started && !crashed && !busy) running = true;
+    // 关闭帮助后若暂停/机库/结算等仍在前台，保持暂停
+    if (overlayOpen("pausePanel") || overlayOpen("hangar") || overlayOpen("resultPanel") ||
+        overlayOpen("crashPanel") || overlayOpen("firedPanel") || overlayOpen("achPanel")) return;
+    if (started && !crashed) running = true;
   }
 }
 
